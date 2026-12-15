@@ -1,0 +1,30 @@
+"""Запуск из терминала IDE: python app.py"""
+import argparse
+import sqlite3
+from pathlib import Path
+from bugflow.server import create_server
+
+
+def main():
+    parser = argparse.ArgumentParser(description="BugFlow — локальный трекер багов")
+    parser.add_argument("--port", type=int, default=8000, help="Порт сервера (по умолчанию 8000)")
+    parser.add_argument("--empty", action="store_true", help="Отдельная база без примеров")
+    parser.add_argument("--db", type=Path, help="Свой файл SQLite")
+    args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error("Номер порта должен быть от 0 до 65535.")
+    name = "work.sqlite3" if args.empty else "demo.sqlite3"
+    path = args.db or Path(__file__).resolve().parent / "data" / name
+    try:
+        with create_server(path, port=args.port, demo=not args.empty) as server:
+            print(f"BugFlow  http://127.0.0.1:{server.server_port}/", flush=True)
+            print(f"SQLite   {path.resolve()}\nОстановка: Ctrl+C", flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nСервер остановлен.")
+    except (OSError, sqlite3.Error) as exc:
+        parser.exit(1, f"Ошибка запуска: {exc}\nЕсли порт занят: python app.py --port 8080\n")
+
+
+if __name__ == "__main__":
+    main()
