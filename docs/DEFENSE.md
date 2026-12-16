@@ -1,6 +1,6 @@
 # BugFlow. Сценарий защиты на 5 минут
 
-[Презентация с заметками докладчика](BugFlow.pptx) · [Репозиторий](https://github.com/Elcin-Main/bugflow) · [Коллекция Postman](../postman/BugFlow.postman_collection.json)
+[Памятка для печати](BugFlow-Defense.pdf) · [Презентация с заметками докладчика](BugFlow.pptx) · [Репозиторий](https://github.com/Elcin-Main/bugflow) · [Коллекция Postman](../postman/BugFlow.postman_collection.json)
 
 ## Перед выступлением
 

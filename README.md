@@ -2,7 +2,7 @@
 
 Приложение для фиксации багов при тестировании программного обеспечения. Тестировщик описывает сбой и прикрепляет скриншот. Разработчик видит шаги воспроизведения, берёт задачу в работу и передаёт исправление на проверку. В карточке остаются комментарии и история изменений.
 
-**[Презентация](docs/BugFlow.pptx) · [Защита за 5 минут](docs/DEFENSE.md) · [API](docs/API.md) · [Коллекция Postman](postman/BugFlow.postman_collection.json) · [Работа с GitHub](docs/GITHUB.md)**
+**[Презентация](docs/BugFlow.pptx) · [План на 5 минут (PDF)](docs/BugFlow-Defense.pdf) · [Сценарий защиты](docs/DEFENSE.md) · [API](docs/API.md) · [Коллекция Postman](postman/BugFlow.postman_collection.json) · [Работа с GitHub](docs/GITHUB.md)**
 
 ## Быстрый запуск из терминала IDE
 
