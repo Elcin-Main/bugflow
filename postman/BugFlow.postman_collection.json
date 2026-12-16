@@ -1,0 +1,1031 @@
+{
+  "info": {
+    "name": "BugFlow • Проверка API",
+    "description": "Запустите python app.py и выполните все запросы по порядку в Collection Runner с включённым хранением cookies. Коллекция создаёт собственные проект и баг, проверяет их и удаляет. Используйте демонстрационную базу.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Проверка сервера и БД",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "health"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "[\"bugId\",\"projectId\",\"version\",\"userId\"].forEach(k => pm.collectionVariables.unset(k)); pm.collectionVariables.set(\"runId\", String(Date.now()));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Проверка сервера и БД\", () => { pm.expect(payload.status).to.equal(\"ok\"); pm.expect(payload.database).to.equal(\"sqlite\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Вход в деморежим",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/demo",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "demo"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Вход в деморежим\", () => { pm.expect(payload.user.id).to.be.a(\"number\"); });",
+              "if (pm.response.code===200) { v.set(\"userId\",payload.user.id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Проверка сессии",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/session",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "session"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Проверка сессии\", () => { pm.expect(payload.user.id).to.equal(Number(v.get(\"userId\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Создание временного проекта",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/projects",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "projects"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman {{runId}}\",\n  \"color\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Создание временного проекта\", () => { pm.expect(payload.id).to.be.above(0); });",
+              "if (pm.response.code===201) { v.set(\"projectId\",payload.id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Переименование проекта",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "projects",
+            "{{projectId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"QA {{runId}}\",\n  \"color\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Переименование проекта\", () => { pm.expect(payload.name).to.equal(\"QA \"+v.get(\"runId\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Пустое название отклоняется",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \" \",\n  \"project_id\": {{projectId}},\n  \"assignee_id\": {{userId}},\n  \"steps\": \"Добавить две книги и обновить страницу.\",\n  \"expected\": \"Две книги\",\n  \"actual\": \"Одна книга\",\n  \"priority\": \"high\",\n  \"environment\": \"Chromium\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Пустое название отклоняется\", () => { pm.expect(payload.error).to.include(\"Название\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Создание бага",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Корзина сбрасывает количество\",\n  \"project_id\": {{projectId}},\n  \"assignee_id\": {{userId}},\n  \"steps\": \"Добавить две книги и обновить страницу.\",\n  \"expected\": \"Две книги\",\n  \"actual\": \"Одна книга\",\n  \"priority\": \"high\",\n  \"environment\": \"Chromium\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Создание бага\", () => { pm.expect(payload.status).to.equal(\"new\"); pm.expect(payload.version).to.equal(1); });",
+              "if (pm.response.code===201) { v.set(\"bugId\",payload.id); v.set(\"version\",payload.version); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Защита непустого проекта",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "projects",
+            "{{projectId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Защита непустого проекта\", () => { pm.expect(payload.error).to.include(\"перенесите\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Чтение карточки",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Чтение карточки\", () => { pm.expect(payload.id).to.equal(Number(v.get(\"bugId\"))); pm.expect(payload.history).to.have.lengthOf(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Фильтр по проекту и приоритету",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs?project_id={{projectId}}&priority=high",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs"
+          ],
+          "query": [
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            },
+            {
+              "key": "priority",
+              "value": "high"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Фильтр по проекту и приоритету\", () => { pm.expect(payload.bugs).to.have.lengthOf(1);pm.expect(payload.bugs[0].id).to.equal(Number(v.get(\"bugId\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Взять в работу",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{version}},\n  \"status\": \"progress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Взять в работу\", () => { pm.expect(payload.status).to.equal(\"progress\"); pm.expect(payload.version).to.equal(2); });",
+              "if (pm.response.code===200) { v.set(\"version\",payload.version); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Конфликт версий",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": 1,\n  \"status\": \"closed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Конфликт версий\", () => { pm.expect(payload.error).to.include(\"изменилась\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Недопустимый статус",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{version}},\n  \"status\": \"wrong\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Недопустимый статус\", () => { pm.expect(payload.error).to.include(\"Статус\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Добавить комментарий",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}/comments",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}",
+            "comments"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"Исправление готово\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Добавить комментарий\", () => { pm.expect(payload.body).to.equal(\"Исправление готово\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Добавить в избранное",
+      "request": {
+        "method": "PUT",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}/favorite",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}",
+            "favorite"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"favorite\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Добавить в избранное\", () => { pm.expect(payload.favorite).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Проверка истории и сохранённых данных",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Проверка истории и сохранённых данных\", () => { pm.expect(payload.status).to.equal(\"progress\"); pm.expect(payload.version).to.equal(2); pm.expect(payload.history).to.have.lengthOf(2); pm.expect(payload.comments[0].body).to.equal(\"Исправление готово\"); pm.expect(payload.favorite).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Передать на проверку",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{version}},\n  \"status\": \"review\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Передать на проверку\", () => { pm.expect(payload.status).to.equal(\"review\"); });",
+              "if (pm.response.code===200) { v.set(\"version\",payload.version); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Закрыть после проверки",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{version}},\n  \"status\": \"closed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Закрыть после проверки\", () => { pm.expect(payload.status).to.equal(\"closed\"); pm.expect(payload.version).to.equal(4); });",
+              "if (pm.response.code===200) { v.set(\"version\",payload.version); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. Экспорт CSV",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/export.csv?project_id={{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "export.csv"
+          ],
+          "query": [
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            }
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.text();",
+              "pm.test(\"Экспорт CSV\", () => { pm.expect(payload).to.include(\"Корзина сбрасывает количество\"); pm.expect(payload).to.include(\"Закрыты\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20. Удалить тестовый баг",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"version\": {{version}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Удалить тестовый баг\", () => { pm.expect(payload.deleted).to.equal(Number(v.get(\"bugId\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21. Проверить отсутствие карточки",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs/{{bugId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs",
+            "{{bugId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Проверить отсутствие карточки\", () => { pm.expect(payload.error).to.include(\"не найден\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22. Удалить временный проект",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "projects",
+            "{{projectId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Удалить временный проект\", () => { pm.expect(payload.deleted).to.equal(Number(v.get(\"projectId\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23. Завершить сессию",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/api/logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "logout"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Завершить сессию\", () => { pm.expect(payload.ok).to.equal(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24. Доступ без сессии запрещён",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/bugs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bugs"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const v=pm.collectionVariables;",
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const payload=pm.response.json();",
+              "pm.test(\"Доступ без сессии запрещён\", () => { pm.expect(payload.error).to.include(\"Войдите\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

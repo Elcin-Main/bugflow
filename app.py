@@ -1,11 +1,18 @@
 """Запуск из терминала IDE: python app.py"""
+
 import argparse
 import sqlite3
+import sys
 from pathlib import Path
+
 from bugflow.server import create_server
 
 
 def main():
+    # Сохраняем читаемый вывод и при запуске с перенаправлением в Windows.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="BugFlow — локальный трекер багов")
     parser.add_argument("--port", type=int, default=8000, help="Порт сервера (по умолчанию 8000)")
     parser.add_argument("--empty", action="store_true", help="Отдельная база без примеров")

@@ -12,3 +12,4 @@ data/
 *.log
 .env*
 node_modules/
+.ruff_cache/

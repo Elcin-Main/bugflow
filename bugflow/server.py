@@ -1,9 +1,10 @@
 """HTTP-слой. Статические файлы и JSON API находятся на одном адресе."""
+
 import json
 import re
 import sqlite3
 import traceback
-from http.cookies import SimpleCookie, CookieError
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
@@ -12,8 +13,12 @@ from . import accounts, database, issues
 from .validation import Problem
 
 WEB = Path(__file__).resolve().parents[1] / "web"
-ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/style.css": ("style.css", "text/css"), "/mark.svg": ("mark.svg", "image/svg+xml")}
+ASSETS = {
+    "/": ("index.html", "text/html"),
+    "/app.js": ("app.js", "text/javascript"),
+    "/style.css": ("style.css", "text/css"),
+    "/mark.svg": ("mark.svg", "image/svg+xml"),
+}
 ASSETS["/icons.svg"] = ("icons.svg", "image/svg+xml")
 for filename in ("regular.woff", "bold.woff"):
     ASSETS["/" + filename] = (filename, "font/woff")
@@ -38,8 +43,11 @@ def endpoint(db, method, path, query, data, token):
         else:
             uid = accounts.register(db, data)
         new_token = accounts.new_session(db, uid, token)
-        return (201 if path == "/api/register" else 200), {
-            "user": accounts.current_user(db, new_token)}, new_token
+        return (
+            (201 if path == "/api/register" else 200),
+            {"user": accounts.current_user(db, new_token)},
+            new_token,
+        )
     if method == "POST" and path == "/api/logout":
         accounts.end_session(db, token)
         return 200, {"ok": True}, ""
@@ -94,15 +102,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; "
-                         "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
-                         "base-uri 'none'; form-action 'self'; object-src 'none'")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data:; "
+            "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
+            "base-uri 'none'; form-action 'self'; object-src 'none'",
+        )
         if mime == "text/csv":
             self.send_header("Content-Disposition", 'attachment; filename="bugflow.csv"')
         if cookie is not None:
             duration = accounts.LIFETIME if cookie else 0
-            self.send_header("Set-Cookie", f"bf_session={cookie}; HttpOnly; Path=/; "
-                             f"SameSite=Strict; Max-Age={duration}")
+            self.send_header(
+                "Set-Cookie",
+                f"bf_session={cookie}; HttpOnly; Path=/; SameSite=Strict; Max-Age={duration}",
+            )
         self.end_headers()
         self.wfile.write(payload)
 

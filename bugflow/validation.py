@@ -1,4 +1,5 @@
 """Проверки на стороне сервера не зависят от формы в браузере."""
+
 import base64
 import binascii
 
@@ -32,8 +33,10 @@ def positive(value):
 def screenshot(value):
     if value is None:
         return None
-    signatures = {"data:image/png;base64": b"\x89PNG\r\n\x1a\n",
-                  "data:image/jpeg;base64": b"\xff\xd8\xff"}
+    signatures = {
+        "data:image/png;base64": b"\x89PNG\r\n\x1a\n",
+        "data:image/jpeg;base64": b"\xff\xd8\xff",
+    }
     if isinstance(value, str):
         prefix, _, body = value.partition(",")
         if prefix in signatures:

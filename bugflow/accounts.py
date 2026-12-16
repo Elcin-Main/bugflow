@@ -1,4 +1,5 @@
 """Пользователи и сессии общей рабочей области."""
+
 import hashlib
 import hmac
 import re
@@ -33,8 +34,10 @@ def register(db, data):
         raise Problem(409, "Эта почта уже зарегистрирована.")
     salt = secrets.token_bytes(16)
     stored = salt.hex() + ":" + password_hash(password, salt)
-    return db.execute("INSERT INTO users(name,email,password,color) VALUES(?,?,?,?)",
-                      (name, email, stored, secrets.randbelow(6))).lastrowid
+    return db.execute(
+        "INSERT INTO users(name,email,password,color) VALUES(?,?,?,?)",
+        (name, email, stored, secrets.randbelow(6)),
+    ).lastrowid
 
 
 def login(db, data):
@@ -48,8 +51,9 @@ def login(db, data):
 
 
 def demo_user(db):
-    row = db.execute("SELECT id FROM users WHERE email=? AND password IS NULL",
-                     (DEMO_EMAIL,)).fetchone()
+    row = db.execute(
+        "SELECT id FROM users WHERE email=? AND password IS NULL", (DEMO_EMAIL,)
+    ).fetchone()
     return row[0] if row else None
 
 
@@ -58,21 +62,23 @@ def digest(token):
 
 
 def current_user(db, token):
-    row = db.execute("""SELECT u.id,u.name,u.email,u.color FROM users AS u
+    row = db.execute(
+        """SELECT u.id,u.name,u.email,u.color FROM users AS u
                       JOIN sessions AS s ON u.id=s.user_id
                       WHERE s.digest=? AND s.expires>?""",
-                     (digest(token), time.time())).fetchone()
+        (digest(token), time.time()),
+    ).fetchone()
     return dict(row) if row else None
 
 
 def end_session(db, token):
-    db.execute("DELETE FROM sessions WHERE digest=? OR expires<=?",
-               (digest(token), time.time()))
+    db.execute("DELETE FROM sessions WHERE digest=? OR expires<=?", (digest(token), time.time()))
 
 
 def new_session(db, user_id, old_token):
     end_session(db, old_token)
     token = secrets.token_urlsafe(32)
-    db.execute("INSERT INTO sessions VALUES (?,?,?)",
-               (digest(token), user_id, int(time.time()) + LIFETIME))
+    db.execute(
+        "INSERT INTO sessions VALUES (?,?,?)", (digest(token), user_id, int(time.time()) + LIFETIME)
+    )
     return token

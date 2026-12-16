@@ -1,6 +1,7 @@
 """Одна связь с SQLite на HTTP-запрос. Запись и её история атомарны."""
+
 import sqlite3
-from contextlib import contextmanager, closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -30,6 +31,7 @@ def initialize(path, demo=True):
         if not db.execute("PRAGMA user_version").fetchone()[0]:
             if demo:
                 from .seed import seed
+
                 seed(db)
             else:
                 db.execute("INSERT INTO projects(name,color) VALUES ('Первый проект',0)")
